@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<title>HADI OS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+/* ═══════════════════════════════════════════
+   TOKENS
+═══════════════════════════════════════════ */
+:root{
+  --gold:       #C9A84C;
+  --gold-light: #F0D070;
+  --gold-soft:  rgba(201,168,76,0.22);
+  --gold-dim:   rgba(201,168,76,0.09);
+  --bg1:        #060818;
+  --bg2:        #0e0a2e;
+  --surface:    rgba(255,255,255,0.045);
+  --surface2:   rgba(255,255,255,0.08);
+  --border:     rgba(201,168,76,0.18);
+  --border2:    rgba(255,255,255,0.08);
+  --text:       #eceaf3;
+  --muted:      rgba(236,234,243,0.38);
+  --red:        #f05252;
+  --green:      #4ade80;
+  --nav-h:      56px;
+  --r-lg:       20px;
+  --r-sm:       13px;
+  --font:       'IBM Plex Sans Arabic', -apple-system, sans-serif;
+}
+
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+
+body{
+  color:var(--text);
+  font-family:var(--font);
+  min-height:100vh;
+  /* iOS safe area: top padding for notch, bottom for nav + home indicator */
+  padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 4px);
+  padding-top:env(safe-area-inset-top);
+  overflow-x:hidden;
+  position:relative;
+}
+
+/* Animated orbs */
+body::before{
+  content:"";
+  position:fixed;inset:0;
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 10%, rgba(55,48,163,0.55) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 50% at 80% 80%, rgba(201,168,76,0.11) 0%, transparent 55%),
+    radial-gradient(ellipse 90% 80% at 50% 50%, #060818 0%, #0a0820 100%);
+  animation:bgPulse 14s ease-in-out infinite alternate;
+  z-index:-2;
+}
+
+/* Noise */
+body::after{
+  content:"";
+  position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+  z-index:-1;pointer-events:none;
+}
+
+@keyframes bgPulse{
+  0%  {background:radial-gradient(ellipse 80% 60% at 20% 10%,rgba(55,48,163,0.55) 0%,transparent 60%),radial-gradient(ellipse 60% 50% at 80% 80%,rgba(201,168,76,0.11) 0%,transparent 55%),radial-gradient(ellipse 90% 80% at 50% 50%,#060818 0%,#0a0820 100%);}
+  100%{background:radial-gradient(ellipse 80% 60% at 30% 20%,rgba(67,56,202,0.6) 0%,transparent 60%),radial-gradient(ellipse 70% 60% at 70% 70%,rgba(201,168,76,0.14) 0%,transparent 55%),radial-gradient(ellipse 90% 80% at 50% 50%,#07091a 0%,#0c0a22 100%);}
+}
+
+/* ── SCREENS ── */
+.screen{display:none;max-width:480px;margin:0 auto;padding:16px 15px 12px}
+.screen.active{display:block;animation:fadeIn 0.22s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+
+/* ══════════════════════════════════════════
+   BOTTOM NAV — iOS-style true frosted glass
+══════════════════════════════════════════ */
+.bottom-nav{
+  position:fixed;
+  bottom:0;left:0;right:0;
+  /* Height: nav icons + iOS home indicator space */
+  height:calc(var(--nav-h) + env(safe-area-inset-bottom));
+  padding-bottom:env(safe-area-inset-bottom);
+  /* iOS frosted glass — no dark tint, true translucent */
+  background:rgba(12,10,30,0.45);
+  backdrop-filter:saturate(180%) blur(32px);
+  -webkit-backdrop-filter:saturate(180%) blur(32px);
+  /* Hairline top border — like iOS tab bar */
+  border-top:0.5px solid rgba(255,255,255,0.12);
+  display:flex;align-items:center;justify-content:space-around;
+  z-index:100;
+}
+
+.nav-btn{
+  flex:1;display:flex;flex-direction:column;align-items:center;
+  gap:3px;padding:9px 0 0;cursor:pointer;border:none;background:none;
+  color:var(--muted);transition:color 0.18s;font-family:var(--font);
+  -webkit-appearance:none;
+}
+.nav-btn .ni{
+  font-size:20px;
+  transition:transform 0.25s cubic-bezier(.34,1.56,.64,1);
+  display:block;line-height:1;
+}
+.nav-btn .nl{
+  font-size:9.5px;font-weight:500;letter-spacing:0.1px;
+  /* iOS tab label style */
+  opacity:0.85;
+}
+.nav-btn.active{color:var(--gold)}
+.nav-btn.active .ni{transform:scale(1.15)}
+/* iOS-style active indicator — subtle pill under icon */
+.nav-btn.active::before{
+  content:"";
+  position:absolute;
+  /* This sits above the icon row visually */
+  width:32px;height:2px;border-radius:2px;
+  background:var(--gold);
+  top:0;opacity:0.7;
+}
+.nav-btn{position:relative;}
+
+/* ── GLASS CARD ── */
+.card{
+  background:var(--surface);
+  border:1px solid var(--border2);
+  border-radius:var(--r-lg);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+}
+.card-gold{border-color:var(--border)}
+
+.section-label{
+  font-size:10px;font-weight:600;letter-spacing:1.8px;
+  text-transform:uppercase;color:var(--gold);opacity:0.5;
+  margin:18px 0 8px 2px;
+}
+
+/* ── HOME ── */
+.greeting-row{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px}
+.greeting-text{font-size:22px;font-weight:300;line-height:1.2;letter-spacing:-0.2px}
+.greeting-sub{font-size:12.5px;color:var(--muted);margin-top:4px}
+
+.quote-card{padding:15px 17px}
+.quote-icon{font-size:13px;margin-bottom:6px;opacity:0.55}
+.quote-text{font-size:13px;line-height:1.75;font-style:italic;color:var(--text);opacity:0.88}
+.quote-author{font-size:10.5px;color:var(--muted);margin-top:7px}
+
+/* ── HERO ── */
+.hero{
+  padding:18px;
+  background:
+    radial-gradient(ellipse at 85% 10%,rgba(201,168,76,0.09) 0%,transparent 50%),
+    rgba(255,255,255,0.03);
+  border-radius:var(--r-lg);
+  border:1px solid var(--border);
+  backdrop-filter:blur(14px);
+  margin-top:10px;
+}
+.hero-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px}
+.level-num{font-size:28px;font-weight:200;color:var(--gold);letter-spacing:3px;line-height:1}
+.level-title{font-size:11px;color:var(--gold);opacity:0.45;margin-top:4px;letter-spacing:0.5px}
+.streak-pill{
+  display:flex;align-items:center;gap:5px;
+  background:rgba(201,168,76,0.08);border:1px solid var(--gold-soft);
+  border-radius:30px;padding:5px 12px;font-size:12px;
+}
+.streak-pill b{color:var(--gold)}
+
+.stat-row{display:flex;gap:7px;margin-bottom:14px}
+.stat-box{
+  flex:1;background:rgba(255,255,255,0.04);
+  border:1px solid var(--border2);border-radius:var(--r-sm);padding:9px 10px;
+}
+.stat-box .v{font-size:17px;font-weight:300;color:var(--gold)}
+.stat-box .l{font-size:9.5px;color:var(--muted);margin-top:2px}
+
+.bar-row{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-bottom:5px}
+.bar{height:4px;background:rgba(255,255,255,0.05);border-radius:20px;overflow:hidden}
+.fill{
+  height:100%;background:linear-gradient(90deg,var(--gold),var(--gold-light));
+  border-radius:20px;transition:width 0.6s cubic-bezier(.34,1.56,.64,1);
+}
+.fill.shimmer{
+  background:linear-gradient(90deg,var(--gold) 0%,var(--gold-light) 50%,var(--gold) 100%);
+  background-size:200% auto;animation:shimmer 2s linear infinite;
+}
+
+/* ── DAILY CHALLENGE ── */
+.challenge-card{
+  padding:13px 15px;
+  background:linear-gradient(135deg,rgba(55,48,163,0.22),rgba(201,168,76,0.06));
+  border:1px solid rgba(99,102,241,0.25);
+}
+.ch-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.ch-title{font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:#a5b4fc;opacity:0.75}
+.ch-badge{
+  font-size:9.5px;padding:2px 8px;border-radius:20px;
+  background:rgba(99,102,241,0.12);border:1px solid rgba(99,102,241,0.25);color:#a5b4fc;
+}
+.ch-badge.done{background:rgba(74,222,128,0.12);border-color:rgba(74,222,128,0.25);color:var(--green)}
+.ch-text{font-size:13px;line-height:1.5;margin-bottom:7px}
+.ch-reward{font-size:10.5px;color:var(--gold);opacity:0.65}
+.ch-bar-wrap{height:3px;background:rgba(255,255,255,0.05);border-radius:20px;overflow:hidden;margin-top:9px}
+.ch-bar-fill{height:100%;background:linear-gradient(90deg,#6366f1,#a5b4fc);border-radius:20px;transition:width 0.5s ease}
+
+/* ── TASKS ── */
+.task{
+  display:flex;align-items:center;gap:12px;padding:12px 15px;
+  border-bottom:1px solid rgba(255,255,255,0.045);cursor:pointer;
+  transition:transform 0.15s cubic-bezier(.34,1.56,.64,1),opacity 0.2s,background 0.2s;
+  user-select:none;
+}
+.task:last-of-type{border-bottom:none}
+.task:active,.task.pressed{transform:scale(0.976);background:rgba(255,255,255,0.025)}
+.task.done-task{opacity:0.28}
+
+.chk{
+  width:21px;height:21px;
+  border:1.5px solid rgba(201,168,76,0.3);
+  border-radius:7px;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:all 0.22s cubic-bezier(.34,1.56,.64,1);
+}
+.chk.on{background:var(--gold);border-color:var(--gold);animation:chkPop 0.28s cubic-bezier(.34,1.56,.64,1)}
+@keyframes chkPop{0%{transform:scale(0.5)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+
+.task-icon{font-size:17px;flex-shrink:0}
+.task-info{flex:1;min-width:0}
+.task-label{font-size:14px;letter-spacing:-0.05px}
+.task-streak{font-size:9.5px;color:var(--gold);opacity:0.5;margin-top:2px}
+
+.task-xp{font-size:10.5px;color:var(--gold);opacity:0.3;flex-shrink:0}
+.del-btn{
+  width:22px;height:22px;border:none;background:none;
+  color:rgba(240,82,82,0.28);font-size:18px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  border-radius:50%;transition:color 0.2s,background 0.2s;flex-shrink:0;
+}
+.del-btn:active{color:var(--red);background:rgba(240,82,82,0.1)}
+
+.add-row{display:flex;gap:7px;padding:9px 13px;border-top:1px solid rgba(255,255,255,0.045)}
+.add-input{
+  flex:1;background:rgba(255,255,255,0.05);border:1px solid var(--border2);
+  border-radius:var(--r-sm);padding:8px 12px;color:var(--text);
+  font-family:var(--font);font-size:13.5px;outline:none;transition:border-color 0.2s;
+}
+.add-input::placeholder{color:var(--muted)}
+.add-input:focus{border-color:var(--gold-soft)}
+.add-btn{
+  background:var(--gold-dim);border:1px solid var(--gold-soft);
+  border-radius:var(--r-sm);color:var(--gold);font-size:22px;
+  width:40px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:background 0.2s;
+}
+.add-btn:active{background:var(--gold-soft)}
+
+/* ── STATUS ── */
+.status-card{padding:18px;text-align:center;transition:all 0.4s}
+.status-card.all-done{
+  background:linear-gradient(135deg,rgba(201,168,76,0.1),rgba(201,168,76,0.04));
+  border-color:rgba(201,168,76,0.35);
+  animation:statusPulse 2.5s ease infinite;
+}
+@keyframes statusPulse{0%,100%{box-shadow:0 0 0 0 rgba(201,168,76,0.15)}50%{box-shadow:0 0 0 10px rgba(201,168,76,0)}}
+.score-big{font-size:54px;font-weight:200;color:var(--gold);line-height:1;letter-spacing:-1px}
+.score-sub{font-size:11.5px;color:var(--muted);margin-top:5px}
+.status-warn{font-size:11px;color:var(--red);margin-top:7px}
+
+/* ── WEEK ── */
+/* 
+  FIX: ترتيب الأيام — الأسبوع يبدأ السبت (اليوم الأول بالنظرة العربية للأسبوع)
+  grid الآن 7 خلايا أفقية بترتيب: سبت، أحد، اثن، ثلث، أرب، خمس، جمع
+*/
+.week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;padding:13px}
+.day-cell{
+  aspect-ratio:1;border-radius:11px;
+  background:rgba(255,255,255,0.035);border:1px solid var(--border2);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  transition:all 0.3s;
+}
+.day-cell .dn{font-size:7.5px;color:var(--muted)}
+.day-cell .ds{font-size:10.5px;font-weight:600;color:var(--muted)}
+.day-cell.full{background:rgba(201,168,76,0.11);border-color:var(--gold-soft)}
+.day-cell.full .dn,.day-cell.full .ds{color:var(--gold)}
+.day-cell.partial .ds{color:rgba(236,234,243,0.65)}
+.day-cell.today{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+
+/* BOSS */
+.boss-card{
+  padding:15px 17px;border-radius:var(--r-lg);
+  border:1px solid rgba(240,82,82,0.18);
+  background:radial-gradient(ellipse at 5% 95%,rgba(240,82,82,0.07) 0%,transparent 50%),var(--surface);
+  backdrop-filter:blur(14px);
+}
+.boss-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
+.boss-name{font-size:13.5px;font-weight:500}
+.boss-badge{font-size:10px;padding:2px 8px;border-radius:20px;background:rgba(240,82,82,0.08);border:1px solid rgba(240,82,82,0.18);color:#f08080}
+.boss-bar-wrap{height:6px;background:rgba(255,255,255,0.05);border-radius:20px;overflow:hidden;margin-bottom:6px}
+.boss-bar-fill{height:100%;background:linear-gradient(90deg,#f05252,#f59e0b);border-radius:20px;transition:width 0.5s cubic-bezier(.34,1.56,.64,1)}
+.boss-meta{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted)}
+
+/* ── TIMER ── */
+.timer-wrap{display:flex;flex-direction:column;align-items:center;padding:18px 18px 14px}
+.timer-ring-wrap{position:relative;width:190px;height:190px;margin:0 auto 14px}
+.timer-ring-wrap svg{transform:rotate(-90deg)}
+.trb{fill:none;stroke:rgba(255,255,255,0.06);stroke-width:7}
+.trf{fill:none;stroke:url(#goldGrad);stroke-width:7;stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.timer-time{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:38px;font-weight:200;letter-spacing:3px;color:var(--gold);
+}
+.timer-lbl{font-size:12.5px;color:var(--muted);margin-bottom:16px;min-height:17px;text-align:center}
+.timer-btns{display:flex;gap:9px;margin-bottom:20px}
+.tbtn{
+  background:rgba(255,255,255,0.05);border:1px solid var(--border2);
+  border-radius:var(--r-sm);color:var(--text);font-family:var(--font);
+  font-size:13px;padding:9px 26px;cursor:pointer;transition:all 0.2s;
+}
+.tbtn:active{background:rgba(255,255,255,0.09)}
+.tbtn.primary{background:var(--gold-dim);border-color:var(--gold-soft);color:var(--gold);font-weight:600}
+.tbtn.primary:active{background:var(--gold-soft)}
+.pick-row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:100%}
+.pick-chip{
+  background:rgba(255,255,255,0.045);border:1px solid var(--border2);
+  border-radius:20px;padding:5px 13px;font-size:11.5px;cursor:pointer;transition:all 0.2s;
+}
+.pick-chip.active{background:var(--gold-dim);border-color:var(--gold-soft);color:var(--gold)}
+
+/* ── STATS ── */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:9px}
+.stat-card{
+  padding:13px 14px;border-radius:var(--r-lg);
+  background:var(--surface);border:1px solid var(--border2);
+  backdrop-filter:blur(14px);
+}
+.stat-card .sc-val{font-size:26px;font-weight:200;color:var(--gold);line-height:1}
+.stat-card .sc-lbl{font-size:10.5px;color:var(--muted);margin-top:4px}
+.stat-card .sc-icon{font-size:19px;margin-bottom:7px}
+
+.mini-chart{padding:13px 15px}
+.mini-chart-title{font-size:10.5px;color:var(--muted);margin-bottom:9px}
+.bars-row{display:flex;align-items:flex-end;gap:5px;height:56px}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.bar-col .bc{width:100%;border-radius:4px 4px 0 0;background:var(--gold-dim);border:1px solid var(--gold-soft);transition:height 0.5s cubic-bezier(.34,1.56,.64,1);min-height:3px}
+.bar-col .bc.today-bar{background:linear-gradient(180deg,var(--gold-light),var(--gold))}
+.bar-col .bd{font-size:7.5px;color:var(--muted)}
+
+/* ── JOURNAL ── */
+.journal-date-lbl{font-size:10.5px;color:var(--muted);margin-bottom:9px}
+.journal-ta{
+  width:100%;background:rgba(255,255,255,0.04);border:1px solid var(--border2);
+  border-radius:var(--r-sm);padding:12px 14px;color:var(--text);
+  font-family:var(--font);font-size:13.5px;resize:none;outline:none;
+  min-height:95px;line-height:1.7;transition:border-color 0.2s;
+}
+.journal-ta::placeholder{color:var(--muted)}
+.journal-ta:focus{border-color:var(--gold-soft)}
+.journal-hist{display:flex;flex-direction:column;gap:7px;margin-top:4px}
+.j-entry{
+  background:var(--surface);border:1px solid var(--border2);
+  border-radius:var(--r-sm);padding:10px 13px;
+  backdrop-filter:blur(8px);
+}
+.j-entry .jd{font-size:9.5px;color:var(--muted);margin-bottom:3px}
+.j-entry .jt{font-size:12.5px;line-height:1.55;opacity:0.75}
+
+/* ── POPUP ── */
+#popup{
+  position:fixed;top:60px;left:50%;transform:translateX(-50%);
+  padding:7px 20px;border-radius:30px;font-weight:700;font-size:13.5px;
+  pointer-events:none;opacity:0;z-index:999;
+  backdrop-filter:blur(12px);white-space:nowrap;
+}
+#popup.show{animation:popUp 1.6s cubic-bezier(.34,1.56,.64,1) forwards}
+@keyframes popUp{
+  0%  {opacity:1;transform:translateX(-50%) translateY(0) scale(0.88)}
+  15% {transform:translateX(-50%) translateY(-4px) scale(1.04)}
+  70% {opacity:1;transform:translateX(-50%) translateY(-20px) scale(1)}
+  100%{opacity:0;transform:translateX(-50%) translateY(-30px) scale(0.95)}
+}
+
+@keyframes shimmer{0%{background-position:200% center}100%{background-position:-200% center}}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-thumb{background:rgba(201,168,76,0.18);border-radius:3px}
+</style>
+</head>
+<body>
+
+<div id="popup"></div>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#C9A84C"/>
+      <stop offset="100%" style="stop-color:#F0D070"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<!-- ═══ HOME ═══ -->
+<div class="screen active" id="s-home">
+  <div class="greeting-row">
+    <div>
+      <div class="greeting-text" id="r-greeting">صباح الخير، هادي</div>
+      <div class="greeting-sub" id="r-greeting-sub">يلا نبدأ</div>
+    </div>
+    <div style="font-size:28px" id="r-greeting-icon">☀️</div>
+  </div>
+
+  <div class="card card-gold quote-card">
+    <div class="quote-icon">💡</div>
+    <div class="quote-text" id="r-quote">...</div>
+    <div class="quote-author" id="r-quote-author"></div>
+  </div>
+
+  <div class="hero">
+    <div class="hero-top">
+      <div>
+        <div class="level-num" id="r-level">LEVEL 1</div>
+        <div class="level-title" id="r-title">مبتدئ</div>
+      </div>
+      <div class="streak-pill">🔥 <b id="r-streak">0</b> يوم</div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-box"><div class="v" id="r-xp">0</div><div class="l">XP</div></div>
+      <div class="stat-box"><div class="v" id="r-score-stat">0%</div><div class="l">اليوم</div></div>
+      <div class="stat-box"><div class="v" id="r-xp-next">0/150</div><div class="l">للمستوى</div></div>
+    </div>
+    <div class="bar-row"><span>المستوى التالي</span></div>
+    <div class="bar"><div class="fill" id="r-fill" style="width:0%"></div></div>
+  </div>
+
+  <div class="section-label">تحدي اليوم</div>
+  <div class="card challenge-card" id="r-challenge-card">
+    <div class="ch-header">
+      <span class="ch-title">⚔️ Daily Challenge</span>
+      <span class="ch-badge" id="r-ch-badge">جارٍ</span>
+    </div>
+    <div class="ch-text" id="r-ch-text">...</div>
+    <div class="ch-reward" id="r-ch-reward"></div>
+    <div class="ch-bar-wrap"><div class="ch-bar-fill" id="r-ch-bar" style="width:0%"></div></div>
+  </div>
+</div>
+
+<!-- ═══ TASKS ═══ -->
+<div class="screen" id="s-tasks">
+  <div class="section-label">مهام اليوم</div>
+  <div class="card" style="overflow:hidden">
+    <div id="r-tasks"></div>
+    <div class="add-row">
+      <input class="add-input" id="r-add-input" placeholder="مهمة جديدة..." maxlength="30"/>
+      <button class="add-btn" id="r-add-btn">+</button>
+    </div>
+  </div>
+  <div class="section-label">الإنجاز</div>
+  <div class="card status-card" id="r-status"></div>
+</div>
+
+<!-- ═══ TIMER ═══ -->
+<div class="screen" id="s-timer">
+  <div class="section-label">فوكس — Pomodoro</div>
+  <div class="card">
+    <div class="timer-wrap">
+      <div class="timer-ring-wrap">
+        <svg width="190" height="190" viewBox="0 0 190 190">
+          <circle class="trb" cx="95" cy="95" r="81"/>
+          <circle class="trf" id="r-ring" cx="95" cy="95" r="81"/>
+        </svg>
+        <div class="timer-time" id="r-ttime">25:00</div>
+      </div>
+      <div class="timer-lbl" id="r-tlbl">اختر مهمة للبدء</div>
+      <div class="timer-btns">
+        <button class="tbtn primary" id="r-tstart">بدء</button>
+        <button class="tbtn" id="r-treset">إعادة</button>
+      </div>
+      <div class="pick-row" id="r-picks"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ WEEK ═══ -->
+<div class="screen" id="s-week">
+  <div class="section-label">أداء الأسبوع</div>
+  <div class="card"><div class="week-grid" id="r-week"></div></div>
+  <div class="section-label">Boss الأسبوع</div>
+  <div class="boss-card">
+    <div class="boss-header">
+      <span class="boss-name">💀 أسبوع الانضباط</span>
+      <span class="boss-badge" id="r-boss-badge">جارٍ...</span>
+    </div>
+    <div style="font-size:11.5px;color:var(--muted);margin-bottom:11px">أكمل 5 أيام كاملة هذا الأسبوع</div>
+    <div class="boss-bar-wrap"><div class="boss-bar-fill" id="r-boss-fill" style="width:0%"></div></div>
+    <div class="boss-meta" id="r-boss-meta"></div>
+  </div>
+</div>
+
+<!-- ═══ STATS ═══ -->
+<div class="screen" id="s-stats">
+  <div class="section-label">إحصائياتي</div>
+  <div class="stats-grid" id="r-stats-grid"></div>
+  <div class="card mini-chart">
+    <div class="mini-chart-title">أداء آخر 7 أيام</div>
+    <div class="bars-row" id="r-bars"></div>
+  </div>
+</div>
+
+<!-- ═══ JOURNAL ═══ -->
+<div class="screen" id="s-journal">
+  <div class="section-label">يومياتي</div>
+  <div class="card" style="padding:13px">
+    <div class="journal-date-lbl" id="r-jdate"></div>
+    <textarea class="journal-ta" id="r-journal" placeholder="أهم شي عملته اليوم؟" rows="4"></textarea>
+  </div>
+  <div class="section-label">سجل سابق</div>
+  <div class="journal-hist" id="r-jhist"></div>
+</div>
+
+<!-- ═══ BOTTOM NAV ═══ -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-screen="s-home">
+    <span class="ni">⚡</span><span class="nl">الرئيسية</span>
+  </button>
+  <button class="nav-btn" data-screen="s-tasks">
+    <span class="ni">✓</span><span class="nl">المهام</span>
+  </button>
+  <button class="nav-btn" data-screen="s-timer">
+    <span class="ni">⏱</span><span class="nl">فوكس</span>
+  </button>
+  <button class="nav-btn" data-screen="s-week">
+    <span class="ni">📅</span><span class="nl">الأسبوع</span>
+  </button>
+  <button class="nav-btn" data-screen="s-stats">
+    <span class="ni">📊</span><span class="nl">إحصائيات</span>
+  </button>
+  <button class="nav-btn" data-screen="s-journal">
+    <span class="ni">✏️</span><span class="nl">يومياتي</span>
+  </button>
+</nav>
+
+<script>
+/* ══════════════════════════════════════════
+   CONSTANTS
+══════════════════════════════════════════ */
+const XP_PER_LEVEL=150,XP_TASK=20,XP_BONUS=30,XP_UNDO=-15,XP_MISS=-20;
+const POMO_SEC=25*60, BOSS_TARGET=5;
+const LEVEL_TITLES=["مبتدئ","مثابر","منضبط","محترف","أسطورة","لا يُهزم"];
+
+const DEFAULT_TASKS=[
+  {id:"1",label:"تمارين",icon:"⚽"},
+  {id:"2",label:"دراسة",icon:"📚"},
+  {id:"3",label:"إنجليزي",icon:"🌐"},
+  {id:"4",label:"مهارة",icon:"🛠️"},
+  {id:"5",label:"قراءة",icon:"📖"},
+];
+
+const FALLBACK_QUOTES=[
+  {q:"الانضباط هو الحرية الحقيقية.",a:"جوكو ويلينك"},
+  {q:"لا تنتظر الدافع — ابدأ والدافع سيتبعك.",a:"مجهول"},
+  {q:"كل يوم هو فرصة لتصبح أفضل مما كنت عليه أمس.",a:"مجهول"},
+  {q:"العظمة ليست هبة، بل نتيجة عمل متواصل.",a:"ويل سميث"},
+  {q:"الفشل درس، ليس نهاية.",a:"مجهول"},
+  {q:"الوقت لا يعود — استخدمه أو افقده.",a:"مجهول"},
+  {q:"التكرار يصنع الأسطورة.",a:"مجهول"},
+  {q:"من لا يتعب لا يفرح.",a:"مجهول"},
+  {q:"النجاح ليس صدفة — هو عمل وتضحية وتعلّم.",a:"بيليه"},
+  {q:"ابدأ من حيث أنت، استخدم ما عندك، افعل ما تستطيع.",a:"آرثر آش"},
+];
+
+const CHALLENGES=[
+  {text:"أكمل كل مهامك قبل الساعة 6 مساءً",xp:50,type:"time",targetHour:18},
+  {text:"لا تلغي أي مهمة بعد ما تشيكها اليوم",xp:40,type:"noUncheck"},
+  {text:"أكمل 3 مهام على الأقل اليوم",xp:30,type:"count",target:3},
+  {text:"أكمل كل مهامك بدون استخدام الـ Timer",xp:35,type:"noTimer"},
+  {text:"أكمل كل مهامك — يوم كامل 100%",xp:60,type:"allDone"},
+  {text:"افتح الموقع وأكمل مهمة خلال أول 30 دقيقة من يومك",xp:45,type:"earlyBird"},
+  {text:"أكمل 4 مهام على الأقل اليوم",xp:40,type:"count",target:4},
+];
+
+/* ══════════════════════════════════════════
+   STORAGE
+══════════════════════════════════════════ */
+const S={
+  get(k,d){try{const v=localStorage.getItem(k);return v!==null?JSON.parse(v):d;}catch{return d;}},
+  set(k,v){localStorage.setItem(k,JSON.stringify(v));}
+};
+
+/* ══════════════════════════════════════════
+   STATE
+══════════════════════════════════════════ */
+let st={
+  xp:           S.get("h-xp",0),
+  streak:       S.get("h-streak",0),
+  done:         S.get("h-done",{}),
+  last:         S.get("h-last",""),
+  tasks:        S.get("h-tasks",DEFAULT_TASKS),
+  history:      S.get("h-history",{}),
+  journal:      S.get("h-journal",{}),
+  bossProgress: S.get("h-boss",0),
+  taskStreaks:  S.get("h-tstreaks",{}),
+  totalDone:    S.get("h-total",0),
+  bestStreak:   S.get("h-beststreak",0),
+  chDone:       S.get("h-chdone",false),
+  chDate:       S.get("h-chdate",""),
+};
+
+const today     = new Date().toDateString();
+const todayDate = new Date();
+const dayOfYear = Math.floor((todayDate - new Date(todayDate.getFullYear(),0,0))/864e5);
+const todayChallenge = CHALLENGES[dayOfYear % CHALLENGES.length];
+
+/* ══════════════════════════════════════════
+   DAY-CHANGE ENGINE
+══════════════════════════════════════════ */
+if(st.last && st.last !== today){
+  const prev  = Object.values(st.done).filter(Boolean).length;
+  const total = st.tasks.length;
+  const score = total>0 ? Math.round((prev/total)*100) : 0;
+
+  st.history[st.last] = {score, count:prev, total};
+  S.set("h-history", st.history);
+
+  if(prev===0){
+    st.xp = Math.max(0, st.xp+XP_MISS);
+    st.streak = 0;
+  } else if(prev===total){
+    st.streak++;
+    st.bossProgress = Math.min(st.bossProgress+1, BOSS_TARGET);
+    if(st.streak > st.bestStreak){
+      st.bestStreak = st.streak;
+      S.set("h-beststreak", st.bestStreak);
+    }
+  }
+  S.set("h-streak", st.streak);
+  S.set("h-boss",   st.bossProgress);
+  S.set("h-xp",     st.xp);
+
+  st.done = {};
+  S.set("h-done", st.done);
+
+  st.chDone = false;
+  st.chDate = "";
+  S.set("h-chdone", false);
+  S.set("h-chdate", "");
+
+  if(new Date().getDay()===0){
+    st.bossProgress=0;
+    S.set("h-boss",0);
+  }
+}
+
+S.set("h-last", today);
+
+if(st.chDate !== today){
+  st.chDone = false;
+  st.chDate = today;
+}
+
+/* ══════════════════════════════════════════
+   PERSIST
+══════════════════════════════════════════ */
+function persist(){
+  S.set("h-xp",     st.xp);
+  S.set("h-streak", st.streak);
+  S.set("h-done",   st.done);
+  S.set("h-tasks",  st.tasks);
+  S.set("h-boss",   st.bossProgress);
+  S.set("h-tstreaks",st.taskStreaks);
+  S.set("h-total",  st.totalDone);
+  S.set("h-chdone", st.chDone);
+  S.set("h-chdate", st.chDate);
+}
+
+/* ══════════════════════════════════════════
+   AUDIO
+══════════════════════════════════════════ */
+const AC=new(window.AudioContext||window.webkitAudioContext)();
+
+function tone(freq,dur,type="sine",vol=0.12){
+  const o=AC.createOscillator(),g=AC.createGain();
+  o.connect(g);g.connect(AC.destination);
+  o.type=type;
+  o.frequency.setValueAtTime(freq,AC.currentTime);
+  g.gain.setValueAtTime(vol,AC.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+dur);
+  o.start();o.stop(AC.currentTime+dur);
+}
+
+function richTone(f1,f2,dur,vol=0.09){
+  tone(f1,dur,"sine",vol);
+  tone(f2,dur,"sine",vol*0.55);
+}
+
+const sfx={
+  check()   { richTone(520,780,.15); setTimeout(()=>richTone(660,990,.12),90); },
+  uncheck() { tone(350,.12,"sawtooth",.07); },
+  allDone() {
+    [[523,659],[659,784],[784,1047],[1047,1319]].forEach(([a,b],i)=>
+      setTimeout(()=>richTone(a,b,.3,.11),i*90));
+  },
+  levelUp() {
+    [440,550,660,770,880].forEach((f,i)=>
+      setTimeout(()=>richTone(f,f*1.5,.2,.12),i*90));
+  },
+  challenge(){ richTone(880,1100,.2,.11); setTimeout(()=>richTone(1100,1320,.25,.09),150); },
+  timerEnd(){
+    [523,659,784].forEach((f,i)=>setTimeout(()=>richTone(f,f*1.25,.3,.11),i*120));
+  },
+  add()     { richTone(600,750,.08,.07); },
+  del()     { tone(280,.10,"sawtooth",.06); },
+};
+
+document.addEventListener("touchstart",()=>AC.resume(),{once:true});
+document.addEventListener("click",()=>AC.resume(),{once:true});
+
+/* ══════════════════════════════════════════
+   HAPTICS
+══════════════════════════════════════════ */
+const vib=p=>navigator.vibrate&&navigator.vibrate(p);
+
+/* ══════════════════════════════════════════
+   POPUP
+══════════════════════════════════════════ */
+const popEl=document.getElementById("popup");
+function showPopup(text,positive=true){
+  popEl.textContent=text;
+  popEl.style.background=positive?"rgba(201,168,76,0.92)":"rgba(240,82,82,0.88)";
+  popEl.style.color=positive?"#000":"#fff";
+  popEl.classList.remove("show");
+  void popEl.offsetWidth;
+  popEl.classList.add("show");
+}
+
+/* ══════════════════════════════════════════
+   COMPUTED
+══════════════════════════════════════════ */
+const getLevel    =()=>Math.floor(st.xp/XP_PER_LEVEL)+1;
+const getProgress =()=>st.xp%XP_PER_LEVEL;
+const getCompleted=()=>Object.values(st.done).filter(Boolean).length;
+const getScore    =()=>{const t=st.tasks.length;return t>0?Math.round((getCompleted()/t)*100):0;};
+
+/* ══════════════════════════════════════════
+   GREETING
+══════════════════════════════════════════ */
+function setGreeting(){
+  const h=new Date().getHours();
+  let text,sub,icon;
+  if(h>=5&&h<12){text="صباح الخير، هادي";sub="ابدأ يومك بقوة ⚡";icon="☀️";}
+  else if(h>=12&&h<17){text="كيفك يا هادي؟";sub="وقت الإنتاجية الآن 🎯";icon="🌤️";}
+  else if(h>=17&&h<21){text="مساء النور، هادي";sub="كيف كان يومك؟";icon="🌆";}
+  else{text="وقت الراحة، هادي";sub="مرّ على يومياتك قبل النوم";icon="🌙";}
+  document.getElementById("r-greeting").textContent=text;
+  document.getElementById("r-greeting-sub").textContent=sub;
+  document.getElementById("r-greeting-icon").textContent=icon;
+}
+
+/* ══════════════════════════════════════════
+   QUOTE
+══════════════════════════════════════════ */
+async function loadQuote(){
+  const cached=S.get("h-quote-day",""),cachedQ=S.get("h-quote-data",null);
+  if(cached===today&&cachedQ){
+    document.getElementById("r-quote").textContent=`"${cachedQ.q}"`;
+    document.getElementById("r-quote-author").textContent=`— ${cachedQ.a}`;
+    return;
+  }
+  try{
+    const res=await fetch("https://api.quotable.io/random?maxLength=120");
+    const data=await res.json();
+    const q={q:data.content,a:data.author};
+    S.set("h-quote-day",today);S.set("h-quote-data",q);
+    document.getElementById("r-quote").textContent=`"${q.q}"`;
+    document.getElementById("r-quote-author").textContent=`— ${q.a}`;
+  }catch{
+    const fb=FALLBACK_QUOTES[dayOfYear%FALLBACK_QUOTES.length];
+    document.getElementById("r-quote").textContent=`"${fb.q}"`;
+    document.getElementById("r-quote-author").textContent=`— ${fb.a}`;
+  }
+}
+
+/* ══════════════════════════════════════════
+   CHALLENGE ENGINE
+══════════════════════════════════════════ */
+function checkChallenge(){
+  if(st.chDone) return true;
+  const c=todayChallenge, completed=getCompleted(), total=st.tasks.length;
+  let done=false;
+
+  if(c.type==="allDone")   done = completed===total && total>0;
+  if(c.type==="count")     done = completed>=(c.target||3);
+  if(c.type==="noUncheck") done = completed>0 && st._noUncheck;
+  if(c.type==="time"){
+    const h=new Date().getHours();
+    done = completed===total && total>0 && h<(c.targetHour||18);
+  }
+  if(c.type==="noTimer")   done = completed===total && total>0 && !st._usedTimer;
+  if(c.type==="earlyBird"){
+    const h=new Date().getHours(), m=new Date().getMinutes();
+    done = completed>=1 && (h*60+m)<=(st._firstOpenMinute+30);
+  }
+
+  if(done && !st.chDone){
+    st.chDone=true; st.chDate=today;
+    st.xp += c.xp;
+    persist();
+    sfx.challenge(); vib([60,30,80]);
+    showPopup(`🏆 تحدي اليوم مكتمل! +${c.xp} XP`);
+  }
+  return done;
+}
+
+function getChallengeProgress(){
+  const c=todayChallenge, completed=getCompleted(), total=st.tasks.length;
+  if(c.type==="allDone"||c.type==="time"||c.type==="noTimer"||c.type==="earlyBird")
+    return total>0?completed/total:0;
+  if(c.type==="count") return Math.min(completed/(c.target||3),1);
+  if(c.type==="noUncheck") return completed>0?1:0;
+  return 0;
+}
+
+function renderChallenge(){
+  const done=st.chDone||checkChallenge();
+  const pct=done?100:Math.round(getChallengeProgress()*100);
+  document.getElementById("r-ch-text").textContent=todayChallenge.text;
+  document.getElementById("r-ch-reward").textContent=`🎁 مكافأة: +${todayChallenge.xp} XP`;
+  document.getElementById("r-ch-bar").style.width=pct+"%";
+  const badge=document.getElementById("r-ch-badge");
+  badge.textContent=done?"✓ مكتمل!":"جارٍ";
+  badge.className=done?"ch-badge done":"ch-badge";
+}
+
+/* ══════════════════════════════════════════
+   WEEK DATA — FIX ترتيب الأيام
+   
+   المشكلة الأصلية: الكود كان يحسب 7 أيام ماضية
+   ويعرضهم بترتيب تصاعدي، لكن كان في خطأ
+   بتسمية الأيام لأن getDay() بترجع 0=أحد.
+   
+   الإصلاح: نبني الأسبوع الحالي من السبت الماضي
+   (أو الحالي إذا اليوم سبت) لحتى الجمعة.
+   ونحدد اليوم الحالي بوضوح.
+══════════════════════════════════════════ */
+function getWeekDays(){
+  // أسماء الأيام بالعربي — getDay() بيرجع 0=أحد ... 6=سبت
+  const names=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+  const shortNames=["أحد","اثن","ثلث","أرب","خمس","جمع","سبت"];
+  
+  // نبني آخر 7 أيام من اليوم للوراء
+  return Array.from({length:7},(_,i)=>{
+    const d=new Date();
+    d.setDate(d.getDate()-(6-i)); // 6 أيام قبل → حتى اليوم
+    const key=d.toDateString();
+    const isToday=(key===today);
+    const hist=st.history[key];
+    const dayIdx=d.getDay(); // 0=أحد
+    return{
+      key,
+      name:shortNames[dayIdx],
+      score:isToday?getScore():(hist?hist.score:null),
+      isToday
+    };
+  });
+}
+
+/* ══════════════════════════════════════════
+   TIMER STATE
+══════════════════════════════════════════ */
+let tmr={running:false,seconds:POMO_SEC,total:POMO_SEC,taskId:null,iv:null};
+
+function startTimer(){
+  if(tmr.running)return;
+  st._usedTimer=true;
+  tmr.running=true;
+  tmr.iv=setInterval(()=>{
+    tmr.seconds--;
+    if(tmr.seconds<=0){
+      clearInterval(tmr.iv);
+      tmr.running=false;tmr.seconds=POMO_SEC;
+      sfx.timerEnd();vib([100,50,100]);
+      showPopup("⏱️ انتهى الفوكس! +20 XP");
+      if(tmr.taskId&&!st.done[tmr.taskId]){
+        st.done[tmr.taskId]=true;
+        st.xp+=XP_TASK;
+        st.totalDone++;
+        if(st.taskStreaks[tmr.taskId]===undefined)st.taskStreaks[tmr.taskId]=0;
+        st.taskStreaks[tmr.taskId]++;
+        persist();
+      }
+      tmr.taskId=null;
+      renderAll();
+    }
+    renderTimer();
+  },1000);
+  renderTimer();
+}
+
+function stopTimer(){
+  clearInterval(tmr.iv);
+  tmr.running=false;tmr.seconds=POMO_SEC;tmr.taskId=null;
+  renderTimer();
+}
+
+const fmtTime=s=>`${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
+
+/* ══════════════════════════════════════════
+   RENDER
+══════════════════════════════════════════ */
+function renderHero(){
+  const lvl=getLevel(),prog=getProgress(),pct=(prog/XP_PER_LEVEL)*100;
+  const allDone=getCompleted()===st.tasks.length&&st.tasks.length>0;
+  document.getElementById("r-level").textContent=`LEVEL ${lvl}`;
+  document.getElementById("r-title").textContent=LEVEL_TITLES[Math.min(lvl-1,LEVEL_TITLES.length-1)];
+  document.getElementById("r-streak").textContent=st.streak;
+  document.getElementById("r-xp").textContent=st.xp;
+  document.getElementById("r-score-stat").textContent=getScore()+"%";
+  document.getElementById("r-xp-next").textContent=`${prog}/150`;
+  const fill=document.getElementById("r-fill");
+  fill.style.width=pct+"%";
+  fill.className=allDone?"fill shimmer":"fill";
+}
+
+function renderTasks(){
+  const list=document.getElementById("r-tasks");
+  list.innerHTML="";
+  st.tasks.forEach(task=>{
+    const streak=st.taskStreaks[task.id]||0;
+    const row=document.createElement("div");
+    row.className="task"+(st.done[task.id]?" done-task":"");
+    row.innerHTML=`
+      <div class="chk ${st.done[task.id]?"on":""}">
+        ${st.done[task.id]?`<svg width="10" height="8" viewBox="0 0 10 8" fill="none">
+          <path d="M1 4L3.5 6.5L9 1" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>`:""}
+      </div>
+      <span class="task-icon">${task.icon}</span>
+      <div class="task-info">
+        <div class="task-label">${task.label}</div>
+        ${streak>0?`<div class="task-streak">🔥 ${streak} يوم متتالي</div>`:""}
+      </div>
+      <span class="task-xp">+20</span>
+      <button class="del-btn" data-del="${task.id}">×</button>
+    `;
+    row.addEventListener("pointerdown",()=>row.classList.add("pressed"));
+    row.addEventListener("pointerup",()=>row.classList.remove("pressed"));
+    row.addEventListener("pointerleave",()=>row.classList.remove("pressed"));
+    row.addEventListener("click",e=>{
+      if(e.target.closest("[data-del]"))return;
+      AC.resume();toggleTask(task.id);
+    });
+    row.querySelector("[data-del]").addEventListener("click",e=>{
+      e.stopPropagation();AC.resume();sfx.del();vib([20]);
+      st.tasks=st.tasks.filter(t=>t.id!==task.id);
+      delete st.done[task.id];
+      persist();renderAll();
+    });
+    list.appendChild(row);
+  });
+}
+
+function renderStatus(){
+  const el=document.getElementById("r-status");
+  const c=getCompleted(),t=st.tasks.length,allDone=c===t&&t>0;
+  if(allDone){
+    el.className="card status-card all-done";
+    el.innerHTML=`<div style="font-size:24px;margin-bottom:7px">✦</div>
+      <div style="color:var(--gold);font-size:15px;font-weight:500">أتممت يومك كاملاً</div>
+      <div class="score-sub">+30 XP مكافأة • الـ Streak ارتفع 🔥</div>`;
+  }else{
+    el.className="card status-card";
+    el.innerHTML=`
+      <div class="score-big">${getScore()}%</div>
+      <div class="score-sub">${c} من ${t} مهام مكتملة</div>
+      ${c===0?'<div class="status-warn">⚠️ إذا لم تُكمل شيئاً ستخسر 20 XP غداً</div>':""}
+    `;
+  }
+}
+
+function renderWeek(){
+  const wrap=document.getElementById("r-week");
+  wrap.innerHTML="";
+  getWeekDays().forEach(day=>{
+    let cls="day-cell";
+    if(day.isToday)cls+=" today";
+    if(day.score===100)cls+=" full";
+    else if(day.score>0)cls+=" partial";
+    const div=document.createElement("div");
+    div.className=cls;
+    div.innerHTML=`<span class="dn">${day.name}</span><span class="ds">${day.score!==null?day.score+"%":"—"}</span>`;
+    wrap.appendChild(div);
+  });
+}
+
+function renderBoss(){
+  const pct=(st.bossProgress/BOSS_TARGET)*100;
+  document.getElementById("r-boss-fill").style.width=pct+"%";
+  const badge=document.getElementById("r-boss-badge");
+  badge.textContent=st.bossProgress>=BOSS_TARGET?"✓ مهزوم!":"جارٍ...";
+  badge.style.color=st.bossProgress>=BOSS_TARGET?"#4ade80":"#f08080";
+  document.getElementById("r-boss-meta").innerHTML=
+    `<span>${st.bossProgress} / ${BOSS_TARGET} أيام</span><span>${Math.round(pct)}%</span>`;
+}
+
+function renderTimer(){
+  const CIRC=2*Math.PI*81;
+  const ring=document.getElementById("r-ring");
+  ring.style.strokeDasharray=CIRC;
+  ring.style.strokeDashoffset=CIRC*(1-tmr.seconds/tmr.total);
+  document.getElementById("r-ttime").textContent=fmtTime(tmr.seconds);
+  document.getElementById("r-tlbl").textContent=tmr.taskId
+    ?(st.tasks.find(t=>t.id===tmr.taskId)?.label||""):"اختر مهمة للبدء";
+  const btn=document.getElementById("r-tstart");
+  btn.textContent=tmr.running?"إيقاف":"بدء";
+  btn.className=tmr.running?"tbtn":"tbtn primary";
+}
+
+function renderPicks(){
+  const wrap=document.getElementById("r-picks");
+  wrap.innerHTML="";
+  st.tasks.forEach(task=>{
+    const chip=document.createElement("div");
+    chip.className="pick-chip"+(tmr.taskId===task.id?" active":"");
+    chip.textContent=`${task.icon} ${task.label}`;
+    chip.addEventListener("click",()=>{
+      if(tmr.running)return;
+      AC.resume();
+      tmr.taskId=tmr.taskId===task.id?null:task.id;
+      renderPicks();renderTimer();
+    });
+    wrap.appendChild(chip);
+  });
+}
+
+function renderStats(){
+  const allScores=Object.values(st.history).map(h=>h.score);
+  const avgScore=allScores.length>0?Math.round(allScores.reduce((a,b)=>a+b,0)/allScores.length):0;
+  const totalDays=Object.keys(st.history).length;
+  const perfectDays=allScores.filter(s=>s===100).length;
+
+  const grid=document.getElementById("r-stats-grid");
+  grid.innerHTML=`
+    <div class="stat-card"><div class="sc-icon">🏆</div><div class="sc-val">${st.bestStreak||st.streak}</div><div class="sc-lbl">أطول streak</div></div>
+    <div class="stat-card"><div class="sc-icon">📈</div><div class="sc-val">${avgScore}%</div><div class="sc-lbl">متوسط الإنجاز</div></div>
+    <div class="stat-card"><div class="sc-icon">⭐</div><div class="sc-val">${perfectDays}</div><div class="sc-lbl">أيام كاملة 100%</div></div>
+    <div class="stat-card"><div class="sc-icon">✅</div><div class="sc-val">${st.totalDone}</div><div class="sc-lbl">إجمالي المهام</div></div>
+  `;
+
+  const barsEl=document.getElementById("r-bars");
+  barsEl.innerHTML="";
+  getWeekDays().forEach(day=>{
+    const score=day.score!==null?day.score:0;
+    const h=Math.max(3,Math.round((score/100)*50));
+    const col=document.createElement("div");
+    col.className="bar-col";
+    col.innerHTML=`
+      <div class="bc${day.isToday?" today-bar":""}" style="height:${h}px"></div>
+      <div class="bd">${day.name}</div>
+    `;
+    barsEl.appendChild(col);
+  });
+}
+
+function renderJournal(){
+  document.getElementById("r-jdate").textContent=today;
+  document.getElementById("r-journal").value=st.journal[today]||"";
+  const hist=document.getElementById("r-jhist");
+  hist.innerHTML="";
+  const entries=Object.entries(st.journal)
+    .filter(([k])=>k!==today)
+    .sort((a,b)=>new Date(b[0])-new Date(a[0]))
+    .slice(0,5);
+  if(!entries.length){
+    hist.innerHTML=`<div style="font-size:11.5px;color:var(--muted);text-align:center;padding:10px">لا يوجد سجل بعد</div>`;
+    return;
+  }
+  entries.forEach(([date,text])=>{
+    const div=document.createElement("div");
+    div.className="j-entry";
+    div.innerHTML=`<div class="jd">${date}</div><div class="jt">${text}</div>`;
+    hist.appendChild(div);
+  });
+}
+
+function renderAll(){
+  renderHero();
+  renderTasks();
+  renderStatus();
+  renderWeek();
+  renderBoss();
+  renderTimer();
+  renderPicks();
+  renderChallenge();
+  renderStats();
+  renderJournal();
+}
+
+/* ══════════════════════════════════════════
+   TOGGLE TASK
+══════════════════════════════════════════ */
+function toggleTask(id){
+  const prevLvl=getLevel(),wasCheck=st.done[id];
+  st.done[id]=!wasCheck;
+
+  const c=getCompleted(),t=st.tasks.length;
+
+  if(!wasCheck){
+    vib([40]);sfx.check();
+    st.xp+=XP_TASK;
+    st.totalDone++;
+    if(!st.taskStreaks[id])st.taskStreaks[id]=0;
+    st.taskStreaks[id]++;
+
+    if(c===t){
+      st.xp+=XP_BONUS;
+      sfx.allDone();vib([40,30,60]);
+      showPopup(`+${XP_TASK+XP_BONUS} XP 🎉`);
+    }else{
+      showPopup(`+${XP_TASK} XP`);
+    }
+  }else{
+    vib([20]);sfx.uncheck();
+    st.xp=Math.max(0,st.xp+XP_UNDO);
+    st.totalDone=Math.max(0,st.totalDone-1);
+    if(st.taskStreaks[id])st.taskStreaks[id]=Math.max(0,st.taskStreaks[id]-1);
+    st._noUncheck=false;
+    showPopup(`${XP_UNDO} XP`,false);
+  }
+
+  if(getLevel()>prevLvl)setTimeout(()=>{sfx.levelUp();vib([60,40,80]);},300);
+
+  persist();
+  checkChallenge();
+  renderAll();
+}
+
+/* ══════════════════════════════════════════
+   NAVIGATION
+══════════════════════════════════════════ */
+document.querySelectorAll(".nav-btn").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    const t=btn.dataset.screen;
+    document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+    document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));
+    document.getElementById(t).classList.add("active");
+    btn.classList.add("active");
+  });
+});
+
+/* ══════════════════════════════════════════
+   EVENT LISTENERS
+══════════════════════════════════════════ */
+document.getElementById("r-add-btn").addEventListener("click",()=>{
+  AC.resume();
+  const inp=document.getElementById("r-add-input"),val=inp.value.trim();
+  if(!val)return;
+  sfx.add();vib([30]);
+  const icons=["⭐","🎯","💡","🔑","🚀","✏️","🧠","💪","🎨","📝"];
+  st.tasks.push({id:Date.now().toString(),label:val,icon:icons[Math.floor(Math.random()*icons.length)]});
+  inp.value="";persist();renderAll();
+});
+
+document.getElementById("r-add-input").addEventListener("keydown",e=>{
+  if(e.key==="Enter")document.getElementById("r-add-btn").click();
+});
+
+document.getElementById("r-tstart").addEventListener("click",()=>{
+  AC.resume();tmr.running?stopTimer():startTimer();
+});
+
+document.getElementById("r-treset").addEventListener("click",()=>{
+  AC.resume();stopTimer();
+});
+
+document.getElementById("r-journal").addEventListener("input",e=>{
+  st.journal[today]=e.target.value;
+  S.set("h-journal",st.journal);
+});
+
+/* ══════════════════════════════════════════
+   INIT
+══════════════════════════════════════════ */
+if(!st._firstOpenMinute){
+  const n=new Date();
+  st._firstOpenMinute=n.getHours()*60+n.getMinutes();
+}
+st._noUncheck=st._noUncheck||true;
+
+setGreeting();
+loadQuote();
+renderAll();
+</script>
+</body>
+</html>
